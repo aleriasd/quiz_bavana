@@ -1,0 +1,11 @@
+Taruh file musik latar kamu di folder ini dengan nama:
+bgm.mp3
+
+Lokasi akhir:
+D:\VisCode\Quiz_Bavana\audio\bgm.mp3
+
+Catatan:
+- Format paling aman di semua browser: .mp3
+- Jika memakai nama/format lain (mis. lagu.m4a atau bgm.ogg),
+  ubah src="audio/bgm.mp3" pada tag <audio id="bgm"> di index.html.
+- Volume awal diatur pada DEFAULT_VOLUME = 0.35 (skala 0.0 sampai 1.0) di index.html.

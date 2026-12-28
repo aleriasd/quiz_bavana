@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUIZ BAVANA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #FCF9F7;
+      font-family: "Montserrat", system-ui, -apple-system, sans-serif;
+    }
+
+    #quiz-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background-color: #FCF9F7;
+    }
+
+    #music-toggle {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid #DDC0BC;
+      background-color: rgba(252, 249, 247, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #56423F;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(27, 28, 27, 0.08);
+      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+    }
+
+    #music-toggle:hover {
+      border-color: #7E241E;
+      color: #7E241E;
+      background-color: #FFFFFF;
+    }
+
+    #music-toggle:focus-visible {
+      outline: 2px solid #7E241E;
+      outline-offset: 2px;
+    }
+
+    #music-toggle:active {
+      transform: scale(0.97);
+    }
+
+    #music-toggle[data-state="playing"] {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+      border-color: #7E241E;
+      color: #7E241E;
+    }
+
+    #music-toggle[data-state="paused"] {
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    #music-toggle[data-state="waiting"] {
+      border-color: #7E241E;
+      color: #7E241E;
+    }
+
+    #music-toggle[data-state="missing"] {
+      opacity: 0.72;
+    }
+
+    #music-toggle .icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: none;
+    }
+
+    #music-toggle[data-state="playing"] .icon-on,
+    #music-toggle[data-state="waiting"] .icon-note,
+    #music-toggle[data-state="paused"] .icon-off,
+    #music-toggle[data-state="missing"] .icon-off {
+      display: block;
+    }
+
+    #music-toggle .label {
+      white-space: nowrap;
+    }
+
+    #music-toggle[data-state="playing"] .label,
+    #music-toggle[data-state="paused"] .label {
+      display: none;
+    }
+
+    @media (max-width: 480px) {
+      #music-toggle {
+        right: 16px;
+        bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <iframe
+    id="quiz-frame"
+    src="mulai.html"
+    title="QUIZ BAVANA"
+    allow="autoplay"
+  ></iframe>
+
+  <audio id="bgm" src="audio/bgm.mp3" loop preload="auto"></audio>
+
+  <button
+    id="music-toggle"
+    type="button"
+    data-state="waiting"
+    aria-label="Nyalakan musik latar"
+    title="Nyalakan musik latar"
+  >
+    <svg class="icon icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg class="icon icon-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13"></path>
+      <circle cx="6" cy="18" r="3"></circle>
+      <circle cx="18" cy="16" r="3"></circle>
+    </svg>
+    <svg class="icon icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+    <span id="music-label" class="label">Putar musik</span>
+  </button>
+
+  <script>
+    (function () {
+      const DEFAULT_VOLUME = 0.35; // Atur volume latar (0.0 - 1.0)
+      const FADE_DURATION_MS = 800;
+
+      const frame = document.getElementById('quiz-frame');
+      const bgm = document.getElementById('bgm');
+      const toggleBtn = document.getElementById('music-toggle');
+      const labelEl = document.getElementById('music-label');
+
+      let userPaused = false;
+      let isAttempting = false;
+      let audioMissing = false;
+      let fadeTimer = null;
+
+      function clearFade() {
+        if (fadeTimer !== null) {
+          clearInterval(fadeTimer);
+          fadeTimer = null;
+        }
+      }
+
+      function setState(state, labelText, ariaText) {
+        toggleBtn.setAttribute('data-state', state);
+        if (labelEl) labelEl.textContent = labelText;
+        toggleBtn.setAttribute('aria-label', ariaText);
+        toggleBtn.setAttribute('title', ariaText);
+      }
+
+      function fadeInVolume() {
+        clearFade();
+        const steps = 16;
+        const stepTime = FADE_DURATION_MS / steps;
+        let currentStep = 0;
+        bgm.volume = 0;
+        fadeTimer = setInterval(function () {
+          currentStep += 1;
+          const ratio = Math.min(1, currentStep / steps);
+          bgm.volume = DEFAULT_VOLUME * ratio;
+          if (ratio >= 1) {
+            clearFade();
+          }
+        }, stepTime);
+      }
+
+      function tryPlay(isUserGesture) {
+        if (audioMissing || isAttempting) return;
+        if (!bgm.paused) {
+          setState('playing', '', 'Matikan musik');
+          return;
+        }
+        if (userPaused && !isUserGesture) return;
+
+        isAttempting = true;
+        bgm.volume = 0;
+        const playPromise = bgm.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise
+            .then(function () {
+              isAttempting = false;
+              userPaused = false;
+              fadeInVolume();
+              setState('playing', '', 'Matikan musik');
+            })
+            .catch(function (err) {
+              isAttempting = false;
+              if (err && err.name === 'NotSupportedError') {
+                audioMissing = true;
+                setState('missing', 'audio/bgm.mp3?', 'File audio/bgm.mp3 belum ditemukan');
+                return;
+              }
+              setState('waiting', 'Putar musik', 'Nyalakan musik latar');
+            });
+        } else {
+          isAttempting = false;
+        }
+      }
+
+      function pauseMusic() {
+        clearFade();
+        userPaused = true;
+        bgm.pause();
+        setState('paused', '', 'Nyalakan musik');
+      }
+
+      function handleFirstGesture(e) {
+        if (toggleBtn.contains(e.target)) return;
+        if (userPaused || audioMissing || !bgm.paused) return;
+        tryPlay(false);
+      }
+
+      function attachGestureListeners(targetDoc) {
+        if (!targetDoc) return;
+        ['click', 'touchend', 'pointerup', 'keydown'].forEach(function (evt) {
+          targetDoc.addEventListener(evt, handleFirstGesture, { capture: true, passive: true });
+        });
+      }
+
+      bgm.addEventListener('error', function () {
+        audioMissing = true;
+        clearFade();
+        setState('missing', 'audio/bgm.mp3?', 'File audio/bgm.mp3 belum ditemukan');
+      });
+
+      toggleBtn.addEventListener('click', function () {
+        if (audioMissing) {
+          audioMissing = false;
+          bgm.load();
+          tryPlay(true);
+          return;
+        }
+        if (bgm.paused) {
+          userPaused = false;
+          tryPlay(true);
+        } else {
+          pauseMusic();
+        }
+      });
+
+      frame.addEventListener('load', function () {
+        try {
+          const innerDoc = frame.contentDocument;
+          if (innerDoc) {
+            attachGestureListeners(innerDoc);
+          }
+        } catch (err) {
+          // Abaikan error cross-origin jika dibuka langsung lewat file:// tanpa Live Server
+        }
+      });
+
+      attachGestureListeners(document);
+
+      // Coba putar otomatis langsung saat halaman dibuka
+      tryPlay(false);
+    })();
+  </script>
+</body>
+</html>
