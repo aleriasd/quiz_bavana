@@ -90,6 +90,10 @@
       color: #7E241E;
     }
 
+    #music-toggle[data-state="waiting"] {
+      display: none;
+    }
+
     #music-toggle[data-state="missing"] {
       opacity: 0.72;
     }
@@ -291,6 +295,9 @@
       });
 
       attachGestureListeners(document);
+      window.addEventListener('message', function (e) {
+        if (e.source === frame.contentWindow && e.data === 'play-bgm' && !userPaused) tryPlay(false);
+      });
 
       // Coba putar otomatis langsung saat halaman dibuka
       tryPlay(false);
